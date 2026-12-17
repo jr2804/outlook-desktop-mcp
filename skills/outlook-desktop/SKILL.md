@@ -23,6 +23,8 @@ Microsoft Graph registration or OAuth flow.
 
 ### Option 1 — PyPI (recommended)
 
+The PyPI distribution is **`local-outlook-mcp`**; the GitHub repository and CLI command remain **`outlook-desktop-mcp`**.
+
 ```bash
 pip install local-outlook-mcp
 # or install the CLI isolated from your project env:
@@ -35,10 +37,10 @@ Register the stdio server with Claude Code:
 claude mcp add outlook-desktop -- outlook-desktop-mcp
 ```
 
-If you use `uv tool`, use its installed executable path instead:
+If you use `uv tool` or prefer running without a permanent install, use `uvx`:
 
 ```bash
-claude mcp add outlook-desktop -- uv tool run --from local-outlook-mcp outlook-desktop-mcp
+claude mcp add outlook-desktop -- uvx --from local-outlook-mcp outlook-desktop-mcp
 ```
 
 Generic MCP client configuration (Claude Desktop and similar):

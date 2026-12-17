@@ -12,8 +12,12 @@ Any MCP client (Claude Code, Claude Desktop, etc.) can then send emails, manage 
 
 **1. Install** (requires Python 3.13+):
 
+The PyPI distribution is **`local-outlook-mcp`**. The repository and the installed CLI command remain **`outlook-desktop-mcp`**.
+
 ```bash
 pip install local-outlook-mcp
+# or install the CLI in an isolated uv tool environment:
+uv tool install local-outlook-mcp
 ```
 
 **2. Register with Claude Code:**
@@ -220,6 +224,46 @@ Each tool constructs a single AppleScript that fetches all needed data in one `o
 - Folder references use AppleScript's **locale-independent keywords** (`inbox`, `sent items`, `drafts`, `deleted items`) rather than localized folder names.
 - Search uses AppleScript's `whose` clause (e.g. `messages whose subject contains "query"`) instead of DASL filters.
 - User input is escaped for safe embedding in AppleScript strings to prevent script injection.
+
+## Install from PyPI (Recommended)
+
+The package is published on PyPI as **`local-outlook-mcp`**. Installing it exposes the `outlook-desktop-mcp` CLI command; the GitHub repository and CLI name are unchanged.
+
+### pip
+
+```bash
+pip install local-outlook-mcp
+claude mcp add outlook-desktop -- outlook-desktop-mcp
+```
+
+### uv tool or uvx
+
+```bash
+# Install the CLI in an isolated environment
+uv tool install local-outlook-mcp
+claude mcp add outlook-desktop -- outlook-desktop-mcp
+
+# Or run without a permanent install
+uvx --from local-outlook-mcp outlook-desktop-mcp
+claude mcp add outlook-desktop -- uvx --from local-outlook-mcp outlook-desktop-mcp
+```
+
+### Generic MCP client configuration
+
+For Claude Desktop and other MCP clients, configure the `outlook-desktop-mcp` command directly:
+
+```json
+{
+  "mcpServers": {
+    "outlook-desktop": {
+      "command": "outlook-desktop-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+On Windows, use Classic Outlook (`OUTLOOK.EXE`) and see the Programmatic Access notes above. On macOS, approve the Automation and Accessibility prompts on first use. On both platforms, Outlook must be running when the server starts.
 
 ## Install from Source
 
