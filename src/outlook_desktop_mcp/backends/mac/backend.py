@@ -221,7 +221,7 @@ end tell'''
     ) -> EmailFull:
         if entry_id:
             script = f'''tell application "Microsoft Outlook"
-    set m to message id {entry_id}
+    set m to message id {_entry_id_ref(entry_id)}
     {self._email_fields_script("m")}
     return (id of m as text) & "{DELIM}" & (subject of m) & "{DELIM}" & msender & "{DELIM}" & msenderName & "{DELIM}" & mtime & "{DELIM}" & (misread as text) & "{DELIM}" & (mattcount as text) & "{DELIM}" & mto & "{DELIM}" & mcc & "{DELIM}" & mbody
 end tell'''
@@ -264,7 +264,7 @@ end tell'''
 
     async def mark_as_read(self, entry_id: str, account: str) -> ItemStatusResult:
         script = f"""tell application "Microsoft Outlook"
-    set m to message id {entry_id}
+    set m to message id {_entry_id_ref(entry_id)}
     set is read of m to true
     return subject of m
 end tell"""
@@ -273,7 +273,7 @@ end tell"""
 
     async def mark_as_unread(self, entry_id: str, account: str) -> ItemStatusResult:
         script = f"""tell application "Microsoft Outlook"
-    set m to message id {entry_id}
+    set m to message id {_entry_id_ref(entry_id)}
     set is read of m to false
     return subject of m
 end tell"""
@@ -283,7 +283,7 @@ end tell"""
     async def move_email(self, entry_id: str, target_folder: str, account: str) -> MovedResult:
         dest_ref = resolve_folder_ref(target_folder)
         script = f"""tell application "Microsoft Outlook"
-    set m to message id {entry_id}
+    set m to message id {_entry_id_ref(entry_id)}
     set msubject to subject of m
     move m to {dest_ref}
     return msubject
@@ -307,7 +307,7 @@ end tell"""
         else:
             set_content = f'set content of replyMsg to "{escape(body)}" & return & return & content of replyMsg'
         script = f"""tell application "Microsoft Outlook"
-    set m to message id {entry_id}
+    set m to message id {_entry_id_ref(entry_id)}
     set msubject to subject of m
     set replyMsg to {reply_cmd} m
     {set_content}
@@ -412,17 +412,18 @@ end tell'''
         # subject conditions combined are unreliable in Outlook for Mac).
         if start_date or end_date:
             start = _parse_iso(start_date) if start_date else None
-            end = _parse_iso(end_date) if end_date else (datetime.now() if start_date else None)
+            end = _parse_iso(end_date, is_end=True) if end_date else (datetime.now() if start_date else None)
             filtered = []
             for r in results:
                 iso = self._to_iso(r.received_time)
                 if iso is None:
-                    filtered.append(r)  # keep unparseable timestamps
+                    filtered.append(r)  # keep unparsable timestamps
                     continue
                 dt = datetime.fromisoformat(iso)
-                if start and dt < start:
+                ts = dt.timestamp()
+                if start and ts < start.timestamp():
                     continue
-                if end and dt > end:
+                if end and ts > end.timestamp():
                     continue
                 filtered.append(r)
             results = filtered
@@ -440,7 +441,7 @@ end tell'''
         folder: str,
     ) -> list[EventSummary]:
         start = _parse_iso(start_date) if start_date else datetime.now()
-        end = _parse_iso(end_date) if end_date else start + timedelta(days=7)
+        end = _parse_iso(end_date, is_end=True) if end_date else start + timedelta(days=7)
 
         # Fetch more than needed, filter by date in Python since AppleScript
         # whose-clause date filtering can be unreliable in Outlook for Mac.
@@ -482,14 +483,14 @@ end tell'''
             if iso is None:
                 filtered.append(e)
                 continue
-            dt = datetime.fromisoformat(iso)
-            if start <= dt <= end:
+            ts = datetime.fromisoformat(iso).timestamp()
+            if start.timestamp() <= ts <= end.timestamp():
                 filtered.append(e)
         return filtered[:count]
 
     async def get_event(self, entry_id: str, account: str) -> EventFull:
         script = f'''tell application "Microsoft Outlook"
-    set e to calendar event id {entry_id}
+    set e to calendar event id {_entry_id_ref(entry_id)}
     set eid to id of e
     set esubject to subject of e
     set estart to start time of e as string
@@ -641,7 +642,7 @@ end tell"""
             raise BackendError("No fields to update")
 
         script = f'''tell application "Microsoft Outlook"
-    set e to calendar event id {entry_id}
+    set e to calendar event id {_entry_id_ref(entry_id)}
     {set_lines}
     return (id of e as text) & "{DELIM}" & (subject of e) & "{DELIM}" & (start time of e as string) & "{DELIM}" & (end time of e as string) & "{DELIM}" & (location of e)
 end tell'''
@@ -658,7 +659,7 @@ end tell'''
 
     async def delete_event(self, entry_id: str, account: str) -> ItemStatusResult:
         script = f"""tell application "Microsoft Outlook"
-    set e to calendar event id {entry_id}
+    set e to calendar event id {_entry_id_ref(entry_id)}
     set esubject to subject of e
     delete e
     return esubject
@@ -676,11 +677,16 @@ end tell"""
         folder: str,
     ) -> list[EventSummary]:
         safe_query = escape(query)
+        now = datetime.now()
+        start = _parse_iso(start_date) if start_date else now - timedelta(days=30)
+        end = _parse_iso(end_date, is_end=True) if end_date else now + timedelta(days=30)
+        # Fetch extra rows because date filtering happens in Python.
+        fetch_limit = count * 3
 
         script = f'''tell application "Microsoft Outlook"
     set evts to calendar events whose subject contains "{safe_query}"
     set evtCount to count of evts
-    set maxCount to {count}
+    set maxCount to {fetch_limit}
     if evtCount < maxCount then set maxCount to evtCount
     set output to ""
     repeat with i from 1 to maxCount
@@ -704,7 +710,18 @@ end tell"""
 end tell'''
 
         raw = await self.bridge.run(script)
-        return self._parse_event_summaries(raw)
+        results = self._parse_event_summaries(raw)
+
+        filtered: list[EventSummary] = []
+        for e in results:
+            iso = self._to_iso(e.start)
+            if iso is None:
+                continue
+            ts = datetime.fromisoformat(iso).timestamp()
+            if start.timestamp() <= ts <= end.timestamp():
+                filtered.append(e)
+        filtered.sort(key=lambda e: self._to_iso(e.start) or "")
+        return filtered[:count]
 
     # --- tasks ---
 
@@ -759,7 +776,7 @@ end tell'''
 
     async def get_task(self, entry_id: str, account: str) -> TaskFull:
         script = f'''tell application "Microsoft Outlook"
-    set t to task id {entry_id}
+    set t to task id {_entry_id_ref(entry_id)}
     set tid to id of t
     set tname to name of t
     set tdue to ""
@@ -827,7 +844,7 @@ end tell'''
 
     async def complete_task(self, entry_id: str, account: str) -> ItemStatusResult:
         script = f"""tell application "Microsoft Outlook"
-    set t to task id {entry_id}
+    set t to task id {_entry_id_ref(entry_id)}
     set todo flag of t to completed
     return name of t
 end tell"""
@@ -836,7 +853,7 @@ end tell"""
 
     async def delete_task(self, entry_id: str, account: str) -> ItemStatusResult:
         script = f"""tell application "Microsoft Outlook"
-    set t to task id {entry_id}
+    set t to task id {_entry_id_ref(entry_id)}
     set tname to name of t
     delete t
     return tname
@@ -848,7 +865,7 @@ end tell"""
 
     async def list_attachments(self, entry_id: str, account: str) -> list[AttachmentInfo]:
         script = f'''tell application "Microsoft Outlook"
-    set m to message id {entry_id}
+    set m to message id {_entry_id_ref(entry_id)}
     set attList to attachments of m
     set attCount to count of attList
     set output to ""
@@ -892,7 +909,7 @@ end tell'''
         save_dir_posix = save_directory
 
         script = f'''tell application "Microsoft Outlook"
-    set m to message id {entry_id}
+    set m to message id {_entry_id_ref(entry_id)}
     set attList to attachments of m
     set attCount to count of attList
     if attCount < {attachment_index} then return "ERROR:Only " & attCount & " attachment(s)"
@@ -1128,5 +1145,24 @@ def _clean(value: str) -> str:
     return "" if v == "missing value" else v
 
 
-def _parse_iso(date_str: str) -> datetime:
-    return datetime.fromisoformat(date_str)
+def _parse_iso(date_str: str, *, is_end: bool = False) -> datetime:
+    """Parse an ISO datetime as naive local time.
+
+    Aware inputs are converted to local time so comparisons against AppleScript
+    timestamps (which are naive local time) never mix aware and naive values.
+    A midnight ``is_end`` bound covers the whole calendar day.
+    """
+    dt = datetime.fromisoformat(date_str)
+    if dt.tzinfo is not None:
+        dt = dt.astimezone().replace(tzinfo=None)
+    if is_end and dt.hour == 0 and dt.minute == 0 and dt.second == 0 and dt.microsecond == 0:
+        dt = dt + timedelta(days=1) - timedelta(microseconds=1)
+    return dt
+
+
+def _entry_id_ref(entry_id: str) -> str:
+    """Validate an Outlook for Mac item id before interpolating into AppleScript."""
+    value = entry_id.strip()
+    if not re.fullmatch(r"-?\d+", value):
+        raise BackendError(f"Invalid Outlook item id '{entry_id}'. Use an entry_id returned by a list/search tool.")
+    return value

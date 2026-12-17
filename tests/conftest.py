@@ -13,18 +13,21 @@ everywhere while still exercising all logic *before* the backend boundary.
 import os
 import sys
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any, Never
 
 import pytest
-import pythoncom
-import win32com.client
 from _pytest.config import Config
 
 from outlook_desktop_mcp import server
 from outlook_desktop_mcp.backends.base import Backend
 from outlook_desktop_mcp.backends.mac import AppleScriptBackend
-from outlook_desktop_mcp.backends.win import ComBackend
 from outlook_desktop_mcp.platform import Platform, current_platform
+
+if sys.platform == "win32":
+    from outlook_desktop_mcp.backends.win import ComBackend
+else:
+    ComBackend = None  # type: ignore[assignment,misc]
 
 # Test modules that drive a live Outlook COM / AppleScript session. They are
 # manual validation scripts (by the upstream author) that require Windows/macOS
@@ -33,7 +36,19 @@ _COM_ONLY_MODULES = {
     "tests.test_email_com",
     "tests.test_calendar_com",
     "tests.test_extras_com",
+    "test_email_com",
+    "test_calendar_com",
+    "test_extras_com",
 }
+
+# The COM validation scripts import pywin32 at module top; ignore them on
+# non-Windows hosts so collection does not fail before they can be skipped.
+collect_ignore = [
+    str(path)
+    for name in ("test_email_com.py", "test_calendar_com.py", "test_extras_com.py")
+    if sys.platform != "win32"
+    for path in [Path(__file__).parent / name]
+]
 
 _UNAVAILABLE_MSG = "Outlook backend is unavailable on this platform (expected on Linux/WSL). Integration tests require Windows/macOS."
 
@@ -126,7 +141,7 @@ def _install_backend() -> None:
         return
     if platform == Platform.DARWIN:
         server.set_backend(AppleScriptBackend(), platform=platform)
-    elif platform == Platform.WINDOWS:
+    elif platform == Platform.WINDOWS and ComBackend is not None:
         server.set_backend(ComBackend(), platform=platform)
     else:
         server.set_backend(_UnavailableBackend(), platform=Platform.WINDOWS)
@@ -167,7 +182,7 @@ def namespace(outlook: Any) -> Any:
     return outlook.GetNamespace("MAPI")
 
 
-# --- COM fixtures for the *_com_test validation scripts ---
+# --- COM fixtures for the test_*_com validation scripts ---
 
 
 @pytest.fixture(scope="session")
@@ -175,6 +190,9 @@ def outlook() -> Iterator[Any]:
     """Session-scoped live Outlook Application COM object (Windows only)."""
     if sys.platform != "win32":
         pytest.skip("Requires a live Outlook COM session (Windows only).")
+
+    import pythoncom  # noqa: PLC0415
+    import win32com.client  # noqa: PLC0415
 
     pythoncom.CoInitialize()
     try:

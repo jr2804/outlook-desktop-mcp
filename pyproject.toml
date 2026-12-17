@@ -17,7 +17,7 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: MacOS :: MacOS X",
-    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Communications :: Email",
     "Topic :: Office/Business :: Office Suites",
 ]
@@ -66,9 +66,10 @@ dev = [
 
 [tool.pytest.ini_options]
 # The MCP server's tools are async def; auto-mode lets async tests run
-# without per-test markers. COM integration tests (*_com_test.py) still
+# without per-test markers. COM integration tests (*_com.py) still
 # require a live Windows/macOS Outlook and are skipped/no-op on Linux.
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["src", "tests"]
 cache_dir = "tests/test-cache"
@@ -83,7 +84,7 @@ addopts = "--cov=outlook_desktop_mcp --cov-report=term-missing --cov-report=html
 [tool.codespell]
 skip = "*.git,*.svg,*.lock,*.min.js,*.min.css"
 check-hidden = true
-ignore-words-list = "crate,ser,fpr,nd,fo,ba,te"
+ignore-words-list = "crate,ser,fpr,nd,fo,ba,te,som,als"
 ignore-regex = "https?://|\b[A-Z]+\b"
 
 [tool.undersort]

@@ -23,8 +23,8 @@ def strip_html(html: str) -> str:
 def format_email_full(item: Any, body_max_length: int = 5000) -> dict:
     """Extract full email details including body."""
     result = format_email_summary(item)
-    result["to"] = item.To or ""
-    result["cc"] = item.CC or ""
+    result["to"] = _guarded(lambda: item.To or "", "")
+    result["cc"] = _guarded(lambda: item.CC or "", "")
     result["body"] = truncate(item.Body or "", body_max_length)
     return result
 
@@ -34,8 +34,8 @@ def format_email_summary(item: Any) -> dict:
     return {
         "entry_id": item.EntryID,
         "subject": item.Subject or "(no subject)",
-        "sender": getattr(item, "SenderEmailAddress", "unknown"),
-        "sender_name": getattr(item, "SenderName", "unknown"),
+        "sender": _guarded(lambda: item.SenderEmailAddress or "", ""),
+        "sender_name": _guarded(lambda: item.SenderName or "", ""),
         "received_time": str(item.ReceivedTime),
         "unread": bool(item.UnRead),
         "has_attachments": bool(item.Attachments.Count > 0),
@@ -127,6 +127,18 @@ def truncate(text: str, max_length: int = 2000) -> str:
 # --- Task formatting ---
 
 
+def _task_date(value: Any) -> str | None:
+    """Return an ISO-ish task date string, or None for Outlook's unset sentinel.
+
+    Outlook signals "no date" with the year 4501 (displayed as 1/1/4501 in
+    en-US locales). Matching on the year keeps this locale-independent.
+    """
+    if value is None:
+        return None
+    text = str(value)
+    return None if re.search(r"\b4501\b", text) else text
+
+
 def format_task_summary(item: Any) -> dict:
     """Extract key fields from an Outlook TaskItem."""
     return {
@@ -134,8 +146,8 @@ def format_task_summary(item: Any) -> dict:
         "subject": item.Subject or "(no subject)",
         "status": TASK_STATUS_NAMES.get(item.Status, "unknown"),
         "percent_complete": item.PercentComplete,
-        "due_date": str(item.DueDate) if str(item.DueDate) != "01/01/4501" else None,
-        "start_date": str(item.StartDate) if str(item.StartDate) != "01/01/4501" else None,
+        "due_date": _task_date(item.DueDate),
+        "start_date": _task_date(item.StartDate),
         "importance": IMPORTANCE_NAMES.get(item.Importance, "normal"),
         "complete": bool(item.Complete),
         "categories": item.Categories or "",

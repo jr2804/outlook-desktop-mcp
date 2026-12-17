@@ -29,28 +29,32 @@ feature/your-change → PR → preview → PR → main → auto-publish to PyPI
 
 ## Development Setup
 
-Requires Windows with Outlook Desktop (Classic) running.
+Requires Python 3.13+; live integration tests also need Outlook running (Classic
+Outlook on Windows, Outlook for Mac on macOS).
 
 ```bash
 git clone https://github.com/YOUR-USERNAME/outlook-desktop-mcp.git
 cd outlook-desktop-mcp
 python -m venv .venv
-.venv\Scripts\activate
-pip install pywin32 "mcp[cli]" -e .
+# Windows: .venv\Scripts\activate | macOS/Linux: source .venv/bin/activate
+pip install uv
+uv sync
+# Windows only:
 python .venv\Scripts\pywin32_postinstall.py -install
 ```
 
 ## Testing
 
-With Outlook Desktop (Classic) open:
-
 ```bash
-# COM validation (no MCP layer)
-outlook-desktop-mcp.cmd test
+# Unit/protocol tests (no Outlook required)
+uv run pytest
 
-# MCP protocol test
-.venv\Scripts\python tests\test_email_mcp.py
+# Windows live COM validation (with Classic Outlook open)
+outlook-desktop-mcp.cmd test
 ```
+
+MCP protocol scripts (`tests/test_*_mcp.py`) are manual client checks against a
+live Outlook session.
 
 ## Adding New Tools
 

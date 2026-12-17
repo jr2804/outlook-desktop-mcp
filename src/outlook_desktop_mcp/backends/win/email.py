@@ -144,6 +144,7 @@ async def list_emails(
 
 async def read_email(
     bridge: Any,
+    get_item: Callable,
     entry_id: str,
     subject_search: str,
     folder: str,
@@ -151,7 +152,9 @@ async def read_email(
 ) -> EmailFull:
     def _read(outlook: Any, namespace: Namespace) -> EmailFull:
         if entry_id:
-            return EmailFull.model_validate(format_email_full(namespace.GetItemFromID(entry_id)))
+            mail = get_item(namespace, entry_id, account)
+            _require_class(mail, _OL_CLASS_MAIL, "mail item")
+            return EmailFull.model_validate(format_email_full(mail))
         if not subject_search:
             raise BackendError("Provide either entry_id or subject_search")
         store = _require_store(namespace, account)
@@ -193,9 +196,15 @@ async def mark_as_unread(bridge: Any, get_item: Callable, entry_id: str, account
     return await bridge.call(_mark)
 
 
-async def move_email(bridge: Any, entry_id: str, target_folder: str, account: str) -> MovedResult:
+async def move_email(
+    bridge: Any,
+    get_item: Callable,
+    entry_id: str,
+    target_folder: str,
+    account: str,
+) -> MovedResult:
     def _move(outlook: Any, namespace: Namespace) -> MovedResult:
-        item = namespace.GetItemFromID(entry_id)
+        item = get_item(namespace, entry_id, account)
         _require_class(item, _OL_CLASS_MAIL, "mail item")
         subject = item.Subject
         store = _require_store(namespace, account)

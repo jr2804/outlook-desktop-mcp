@@ -203,7 +203,7 @@ class ComBackend(Backend):
         folder: str,
         account: str,
     ) -> EmailFull:
-        return await _read_email(self.bridge, entry_id, subject_search, folder, account)
+        return await _read_email(self.bridge, self._get_item, entry_id, subject_search, folder, account)
 
     async def mark_as_read(self, entry_id: str, account: str) -> ItemStatusResult:
         return await _mark_as_read(self.bridge, self._get_item, entry_id, account)
@@ -212,7 +212,7 @@ class ComBackend(Backend):
         return await _mark_as_unread(self.bridge, self._get_item, entry_id, account)
 
     async def move_email(self, entry_id: str, target_folder: str, account: str) -> MovedResult:
-        return await _move_email(self.bridge, entry_id, target_folder, account)
+        return await _move_email(self.bridge, self._get_item, entry_id, target_folder, account)
 
     async def reply_email(
         self,

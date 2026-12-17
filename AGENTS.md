@@ -99,6 +99,7 @@ When the user requests a durable behavior change, record it here or in the relev
 | `tests/AGENTS.md` | Test suite — COM integration vs MCP protocol conventions |
 | `scripts/` | Leaf — `bump_version.py` (CalVer); no child AGENTS.md |
 | `docs/` | Leaf — reference material, no child AGENTS.md |
+| `skills/outlook-desktop/` | Leaf — agent skill for installing and using the MCP server |
 
 ## .agents/ files — demand-loaded, not always injected
 

@@ -12,6 +12,7 @@ from outlook_desktop_mcp.backends.win.formatting import (
 )
 from outlook_desktop_mcp.backends.win.helpers import (
     _OL_CLASS_TASK,
+    _com_input_datetime,
     _require_class,
     _require_store,
 )
@@ -83,7 +84,7 @@ async def create_task(
         if body:
             task.Body = body
         if due_date:
-            task.DueDate = due_date
+            task.DueDate = _com_input_datetime(due_date, "due_date")
         imp_map = {"low": 0, "normal": 1, "high": 2}
         task.Importance = imp_map.get(importance.lower(), 1)
         if reminder_minutes > 0:

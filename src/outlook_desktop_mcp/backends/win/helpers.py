@@ -43,6 +43,19 @@ def _parse_date(date_str: str) -> datetime:
     return datetime.fromisoformat(date_str)
 
 
+def _com_input_datetime(value: str, label: str = "date/time") -> datetime:
+    """Parse a user-supplied ISO 8601 value for assignment to a COM date property.
+
+    pywin32 expects a ``datetime`` for Outlook date properties; passing the raw
+    string relies on locale-dependent runtime coercion. Naive datetimes are
+    interpreted by Outlook as local time, matching user expectations.
+    """
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise BackendError(f"Invalid {label} '{value}'. Use ISO 8601, e.g. '2026-03-15 14:00' or '2026-03-15T14:00:00'.") from exc
+
+
 def _parse_date_window(start_date: str, end_date: str) -> _DateWindow:
     """Build a timezone-aware window from ISO date(-time) strings.
 
@@ -64,13 +77,7 @@ def _parse_date_window(start_date: str, end_date: str) -> _DateWindow:
         if dt.tzinfo is None:
             # Naive input -> interpret as local time, then convert to UTC.
             dt = dt.replace(tzinfo=local.tzinfo)
-        if (
-            is_end
-            and dt.hour == 0
-            and dt.minute == 0
-            and dt.second == 0
-            and dt.microsecond == 0
-        ):
+        if is_end and dt.hour == 0 and dt.minute == 0 and dt.second == 0 and dt.microsecond == 0:
             # Midnight end bound: cover the whole end day. A midnight upper
             # bound would otherwise exclude every all-day item stored at
             # 00:00 UTC ON the end date (00:00Z < 22:00Z prev-day local) —

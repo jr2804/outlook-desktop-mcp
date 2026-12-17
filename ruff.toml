@@ -57,11 +57,16 @@ ignore = [
     "PLR0913",
     "PLR2004", # magic value used in comparison
     "PT028",   # test function parameter has default argument
+    "PLR0917", # too-many-positional-parameters — MCP tool & backend APIs mirror tool signatures
+    "PLR6301", # no-self-use — overrideable hooks and interface stubs must stay instance methods
 ]
 
 [lint.per-file-ignores]
-# Use of assert statements in tests is pytest default behavior
-"tests/**/*.py" = ["S101"]
+# Use of assert statements in tests is pytest default behavior; manual MCP
+# scripts and backend stubs are intentionally long/method-shaped.
+"tests/**/*.py" = ["S101", "PLR0915", "PLR6301"]
+# Embedded AppleScript lines are intentionally long.
+"src/outlook_desktop_mcp/backends/mac/backend.py" = ["E501"]
 
 [lint.pylint]
 max-locals = 20

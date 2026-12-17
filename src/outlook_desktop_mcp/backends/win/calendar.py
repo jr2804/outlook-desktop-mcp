@@ -14,6 +14,7 @@ from outlook_desktop_mcp.backends.win.formatting import (
 )
 from outlook_desktop_mcp.backends.win.helpers import (
     _OL_CLASS_APPOINTMENT,
+    _com_input_datetime,
     _item_start_utc,
     _parse_date,
     _parse_date_window,
@@ -127,8 +128,8 @@ async def create_event(
             cal = _resolve_calendar(namespace, folder, namespace.DefaultStore)
             appt = cast(Appointment, appt.Move(cal))
         appt.Subject = subject
-        appt.Start = start
-        appt.End = end
+        appt.Start = _com_input_datetime(start, "start")
+        appt.End = _com_input_datetime(end, "end")
         if location:
             appt.Location = location
         if body:
@@ -170,8 +171,8 @@ async def create_meeting(
                     appt._oleobj_.Invoke(*(64209, 0, 8, 0, acc))
                     break
         appt.Subject = subject
-        appt.Start = start
-        appt.End = end
+        appt.Start = _com_input_datetime(start, "start")
+        appt.End = _com_input_datetime(end, "end")
         appt.MeetingStatus = OL_MEETING
         if location:
             appt.Location = location
@@ -191,7 +192,8 @@ async def create_meeting(
                     recip = appt.Recipients.Add(addr)
                     recip.Type = OL_OPTIONAL
 
-        appt.Recipients.ResolveAll()
+        if not appt.Recipients.ResolveAll():
+            raise BackendError("Could not resolve all recipients; no meeting was sent.")
         appt.Send()
         return MeetingSentResult(
             subject=subject,
@@ -219,9 +221,9 @@ async def update_event(
         if subject:
             item.Subject = subject
         if start:
-            item.Start = start
+            item.Start = _com_input_datetime(start, "start")
         if end:
-            item.End = end
+            item.End = _com_input_datetime(end, "end")
         if location:
             item.Location = location
         if body:

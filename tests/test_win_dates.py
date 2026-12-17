@@ -7,6 +7,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
+from outlook_desktop_mcp.backends.base import BackendError
 from outlook_desktop_mcp.backends.win.helpers import (
     _DateWindow,
     _item_start_utc,
@@ -114,9 +117,7 @@ def test_date_only_window_includes_month_end_events() -> None:
     for end_day in (30, 31):
         month = 7 if end_day == 31 else 6
         w = _parse_date_window(f"2026-{month:02d}-01", f"2026-{month:02d}-{end_day:02d}")
-        assert _within_window(datetime(2026, month, end_day, 0, 0, tzinfo=UTC), w), (
-            f"all-day item on 2026-{month:02d}-{end_day:02d} must be in window"
-        )
+        assert _within_window(datetime(2026, month, end_day, 0, 0, tzinfo=UTC), w), f"all-day item on 2026-{month:02d}-{end_day:02d} must be in window"
 
 
 def test_datetime_end_still_respected_when_time_given() -> None:
@@ -125,3 +126,15 @@ def test_datetime_end_still_respected_when_time_given() -> None:
     assert w.hi is not None
     hi_local = w.hi.astimezone(datetime.now().astimezone().tzinfo)
     assert (hi_local.hour, hi_local.minute) == (12, 0)
+
+
+def test_com_input_datetime_parses_iso_and_rejects_garbage() -> None:
+    from outlook_desktop_mcp.backends.win.helpers import _com_input_datetime  # noqa: PLC0415
+
+    assert _com_input_datetime("2026-03-15 14:00").hour == 14
+    offset = _com_input_datetime("2026-03-15T14:00:00+02:00").utcoffset()
+    assert offset is not None
+    assert offset.total_seconds() == 7200
+
+    with pytest.raises(BackendError, match="Invalid start"):
+        _com_input_datetime("next tuesday", "start")
