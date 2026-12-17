@@ -6,7 +6,7 @@
 feature/your-change → PR → preview → PR → main → auto-publish to PyPI
 ```
 
-- **`main`** — stable, auto-publishes to PyPI on every push. Never push directly.
+- **`main`** — stable, auto-publishes to PyPI and creates a GitHub release on every push (unless the HEAD commit message contains `[skip release]`). Never push directly.
 - **`preview`** — integration testing branch. All PRs land here first.
 - **Feature branches** — your working branches, created from `preview`.
 

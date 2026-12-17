@@ -138,7 +138,7 @@ _Always-injected_ — keep minimal. Everything else → `.agents/` files.
 6. Git: never push to `main` — feature branches PR into `preview`; `main` auto-publishes to PyPI.
 7. Dependencies: no new dependencies without explicit instruction (`pywin32`, `fastmcp`/`mcp`, `pydantic`).
 8. Platform independence: **no platform-specific code outside `backends/`** — bridges, type stubs, error formatters, and item formatters all live under `backends/win/` or `backends/mac/`.
-9. Versioning: CalVer `YYYY.M.N` lives in `VERSION` (single source of truth); `uv-dynamic-versioning` reads it via `pyproject.toml`. `.github/workflows/version-bump.yml` increments `N` on every push to `main`.
+9. Versioning & releases: CalVer `YYYY.M.N` lives in `VERSION` (single source of truth); `uv-dynamic-versioning` reads it via `pyproject.toml`. `.github/workflows/release.yml` computes the next version, commits/tags, builds, publishes to PyPI (trusted publishing), and creates a GitHub release on every push to `main`; pushes whose HEAD commit message contains `[skip release]` are skipped.
 
 ## ⛔ No Patching
 

@@ -1,11 +1,11 @@
 ---
 name: outlook-desktop
-description: Install, register, and use outlook-desktop-mcp, the MCP server that exposes the locally running Outlook Desktop (Windows COM or macOS AppleScript) to AI assistants without Graph API or OAuth. Use when setting up Outlook access for Claude/another MCP client, installing the package or source checkout, configuring Windows Object Model Guard or macOS permissions, or choosing and calling its email/calendar/task tools.
+description: Install, register, and use outlook-desktop-mcp (PyPI package local-outlook-mcp), the MCP server that exposes the locally running Outlook Desktop (Windows COM or macOS AppleScript) to AI assistants without Graph API or OAuth. Use when setting up Outlook access for Claude/another MCP client, installing the package or source checkout, configuring Windows Object Model Guard or macOS permissions, or choosing and calling its email/calendar/task tools.
 ---
 
 # Outlook Desktop MCP
 
-Use this skill to install and operate `outlook-desktop-mcp`. It turns a locally
+Use this skill to install and operate `outlook-desktop-mcp` (published on PyPI as `local-outlook-mcp`). It turns a locally
 running Outlook Desktop profile into an MCP server with 33 tools on Windows
 and 26 on macOS. All operations use the existing Outlook session; there is no
 Microsoft Graph registration or OAuth flow.
@@ -24,9 +24,9 @@ Microsoft Graph registration or OAuth flow.
 ### Option 1 — PyPI (recommended)
 
 ```bash
-pip install outlook-desktop-mcp
+pip install local-outlook-mcp
 # or install the CLI isolated from your project env:
-uv tool install outlook-desktop-mcp
+uv tool install local-outlook-mcp
 ```
 
 Register the stdio server with Claude Code:
@@ -38,7 +38,7 @@ claude mcp add outlook-desktop -- outlook-desktop-mcp
 If you use `uv tool`, use its installed executable path instead:
 
 ```bash
-claude mcp add outlook-desktop -- uv tool run --from outlook-desktop-mcp outlook-desktop-mcp
+claude mcp add outlook-desktop -- uv tool run --from local-outlook-mcp outlook-desktop-mcp
 ```
 
 Generic MCP client configuration (Claude Desktop and similar):

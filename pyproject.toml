@@ -1,5 +1,5 @@
 [project]
-name = "outlook-desktop-mcp"
+name = "local-outlook-mcp"
 dynamic = ["version"]
 description = "Outlook Desktop as an MCP server — Windows (COM) and macOS (AppleScript). No Graph API, no Entra app registration — just your local Outlook."
 readme = "README.md"
@@ -50,9 +50,10 @@ source = "uv-dynamic-versioning"
 # - `VERSION` is the source of truth (a single line, e.g. "2026.8.3").
 # - Git tags of the form `vYYYY.M.N` are recognised by `tag-pattern` and
 #   override the file value at release time.
-# - A GitHub Action (`.github/workflows/version-bump.yml`) auto-increments
-#   the patch (N) on every push to `main`, rolling the month/year forward
-#   when they change.
+# - A GitHub Action (`.github/workflows/release.yml`) auto-increments the
+#   patch (N) on every push to `main`, rolling the month/year forward when
+#   they change, then tags, builds, publishes to PyPI, and creates a GitHub
+#   release. Commits whose HEAD message contains `[skip release]` are skipped.
 from_file = { source = "VERSION" }
 tag-pattern = "^v(?P<version>\\d+\\.\\d+\\.\\d+)$"
 fallback-version = "0.0.0"

@@ -1,7 +1,7 @@
 # outlook-desktop-mcp
 
-[![PyPI](https://img.shields.io/pypi/v/outlook-desktop-mcp)](https://pypi.org/project/outlook-desktop-mcp/)
-[![Python](https://img.shields.io/pypi/pyversions/outlook-desktop-mcp)](https://pypi.org/project/outlook-desktop-mcp/)
+[![PyPI](https://img.shields.io/pypi/v/local-outlook-mcp)](https://pypi.org/project/local-outlook-mcp/)
+[![Python](https://img.shields.io/pypi/pyversions/local-outlook-mcp)](https://pypi.org/project/local-outlook-mcp/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-blue)](https://github.com/Aanerud/outlook-desktop-mcp)
 
 **Turn your running Outlook Desktop into an MCP server.** No Microsoft Graph API, no Entra app registration, no OAuth tokens — just your local Outlook and the authentication you already have.
@@ -13,7 +13,7 @@ Any MCP client (Claude Code, Claude Desktop, etc.) can then send emails, manage 
 **1. Install** (requires Python 3.13+):
 
 ```bash
-pip install outlook-desktop-mcp
+pip install local-outlook-mcp
 ```
 
 **2. Register with Claude Code:**
@@ -344,7 +344,7 @@ outlook-desktop-mcp/
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the branching strategy and development setup.
 
-**Versioning:** This project uses CalVer (`YYYY.M.N`) — the `VERSION` file is the single source of truth, read by `uv-dynamic-versioning` at build time. CI auto-increments the patch number on every push to `main`.
+**Versioning & releases:** This project uses CalVer (`YYYY.M.N`) — the `VERSION` file is the single source of truth, read by `uv-dynamic-versioning` at build time. Every push to `main` triggers `.github/workflows/release.yml`, which bumps the version, tags, builds, publishes to PyPI, and creates a GitHub release (unless the HEAD commit message contains `[skip release]`).
 
 **Dev tasks:** The project uses [mise](https://mise.jdx.dev/) for task management. Run `mise install` to set up, then `mise run all` to lint, typecheck, and test.
 

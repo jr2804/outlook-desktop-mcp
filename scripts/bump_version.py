@@ -51,9 +51,9 @@ def main(argv: list[str] | None = None) -> int:
 
     current = args.version_file.read_text(encoding="utf-8")
     new = next_version(dt.date.today(), current)
-    if new <= current:
+    if _parse(new) <= _parse(current):
         # Should not happen with monotonic inputs, but guard anyway.
-        raise SystemExit(f"Refusing to bump: {current!r} -> {new!r} (not strictly greater)")
+        raise SystemExit(f"Refusing to bump: {current.strip()!r} -> {new!r} (not strictly greater)")
 
     if args.write:
         args.version_file.write_text(new + "\n", encoding="utf-8")

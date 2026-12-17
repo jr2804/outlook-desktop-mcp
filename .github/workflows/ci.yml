@@ -109,12 +109,4 @@ jobs:
     - name: Run tests with coverage
       run: mise test
 
-  # Documentation build (optional)
-  docs:
-    needs:
-    - quality
-    runs-on: ubuntu-latest
-
-
-    if: false  # Disabled - docs not enabled for this project
 
